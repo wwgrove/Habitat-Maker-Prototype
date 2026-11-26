@@ -2,6 +2,8 @@
 
 Run `npm install` once to install the local STL triangulation dependency, then open `index.html` in a modern browser (or serve this folder locally).
 
+The GitHub Pages workflow tests the project and publishes the app with its STL dependency on pushes to `main`. In the repository's Pages settings, use **GitHub Actions** as the build and deployment source.
+
 Choose a starting silhouette and adjust its top, middle and bottom diameters, height, sides and panel rows. Enter decimal dimensions directly in the numeric fields, or use the sliders for the overall dimensions. Drag the model to rotate it and scroll over it to zoom. Both ends are open; use the Top and Bottom buttons to look through either opening. Panel and row gaps use the selected units and are limited in the preview when a gap would consume a panel.
 
 Enable **Lock basket proportions** to resize height and all three diameters together. Hole diameter, ring width, panel gaps, material thickness and rope thickness remain unchanged. The change is rejected if a linked dimension would exceed its allowed range. Changing the starting-shape preset still applies that preset's dimensions.
