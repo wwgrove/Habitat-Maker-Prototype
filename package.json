@@ -1,0 +1,11 @@
+{
+  "name": "basket-studio",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": {
+    "earcut": "2.2.4"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0"
+  }
+}

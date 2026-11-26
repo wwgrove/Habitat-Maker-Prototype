@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f3">
+  <title>Basket Studio — Habitat design lab</title>
+  <link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-mark">◈</span><span>basket<span class="brand-light">studio</span><small>HABITAT DESIGN LAB</small></span></a>
+    <div class="top-right"><span class="save-indicator"><i></i> Saved in this browser</span><button class="button button-quiet" id="reset">Reset design</button></div>
+  </header>
+  <main>
+    <div class="intro"><div><div class="eyebrow"><span></span> PARAMETRIC DESIGN TOOL <b> / </b> V 1.0</div><h1>A little shelter, <em>by design.</em></h1><p>Explore a better habitat, one panel at a time.</p></div><div class="intro-note">Made for ideas in motion<br><small>DESIGN · EXPLORE · ITERATE</small></div></div>
+    <div class="workspace">
+      <aside class="card controls">
+        <div class="card-heading"><div><span class="section-index">01 / DESIGN</span><h2>Make it yours</h2></div><span class="settings-icon">⌘</span></div>
+        <div class="control-section"><div class="section-heading"><h3>Basket silhouette</h3><span>01</span></div>
+          <label class="field"><span>Units</span><select id="units"><option value="mm">Millimetres (mm)</option><option value="cm">Centimetres (cm)</option><option value="in">Inches (in)</option></select></label>
+          <label class="field"><span>Starting shape</span><select id="preset"><option value="cone">Tapered basket</option><option value="hex">Hexagonal basket</option><option value="straight">Straight-sided basket</option><option value="bulb">Rounded basket</option></select></label>
+          <div class="field-grid"><label class="field"><span>Sides <small>3–16</small></span><input id="sides" type="number" min="3" max="16" step="1"></label><label class="field"><span>Panel rows <small>1–10</small></span><input id="rows" type="number" min="1" max="10" step="1"></label></div>
+          <label class="toggle"><input id="lockProportions" type="checkbox"><span>Lock basket proportions</span></label>
+          <p class="helper">When locked, height and all three diameters resize together. Rope holes and material dimensions stay the same.</p>
+          <div class="slider-field"><div class="slider-heading"><label for="heightInput">Height</label><span><input id="heightInput" data-dimension="height" aria-label="Height" type="number" step="any"><small class="slider-unit"></small></span></div><input id="height" aria-label="Height slider" type="range" min="1" max="800" step="any"></div>
+          <div class="slider-field"><div class="slider-heading"><label for="topInput">Top opening</label><span><input id="topInput" data-dimension="top" aria-label="Top opening" type="number" step="any"><small class="slider-unit"></small></span></div><input id="top" aria-label="Top opening slider" type="range" min="1" max="800" step="any"></div>
+          <div class="slider-field"><div class="slider-heading"><label for="middleInput">Middle diameter</label><span><input id="middleInput" data-dimension="middle" aria-label="Middle diameter" type="number" step="any"><small class="slider-unit"></small></span></div><input id="middle" aria-label="Middle diameter slider" type="range" min="1" max="800" step="any"></div>
+          <div class="slider-field"><div class="slider-heading"><label for="bottomInput">Bottom opening</label><span><input id="bottomInput" data-dimension="bottom" aria-label="Bottom opening" type="number" step="any"><small class="slider-unit"></small></span></div><input id="bottom" aria-label="Bottom opening slider" type="range" min="1" max="800" step="any"></div>
+          <p class="helper">Diameters are measured at the frame vertex centerlines. The middle diameter lets you dial in the profile.</p>
+        </div>
+        <div class="control-section"><div class="section-heading"><h3>Panel design</h3><span>02</span></div>
+          <label class="field"><span>Panel shape</span><select id="shape"><option value="rectangle">Rounded rectangle</option><option value="hexagon">Hexagon</option><option value="diamond">Diamond</option><option value="scallop">Scalloped</option><option value="custom">Custom sketch</option></select></label>
+          <div class="sketch-header"><span>SHAPE SKETCH</span><span id="sketchStatus">DRAG POINTS TO EDIT</span></div>
+          <svg id="sketch" viewBox="0 0 220 160" tabindex="0" aria-label="Panel shape editor"><rect x="20" y="12" width="180" height="136" rx="3" class="sketch-boundary"></rect><path id="sketchPath"></path><g class="sketch-guides"><path d="M110 12V148 M20 80H200"></path></g><g id="sketchPoints"></g><g id="sketchHoles"></g></svg>
+          <div class="sketch-actions"><button class="text-button" id="drawShape">＋ Draw new shape</button><button class="text-button" id="undoPoint" disabled>Undo point</button><button class="text-button" id="finishShape" disabled>Finish</button></div>
+          <p class="helper" id="sketchHelp">Drag a point to customize. To sketch a new shape, place at least 3 points around its edge.</p>
+          <label class="field"><span>Panel hole diameter <small class="dimension-unit">mm</small></span><input id="holeDiameter" type="number" min="0.1" max="40" step="any"></label>
+          <div class="sketch-actions"><button class="text-button" id="placeHoles">＋ Place holes</button><button class="text-button" id="removeHole" disabled>Remove selected hole</button></div>
+          <p class="helper">Click to add holes; drag a hole to reposition it. Select a hole and press Delete to remove it, or use the tools below. Locations repeat on every panel and layer.</p>
+          <div class="hole-tools"><div class="sketch-header"><span>ALIGN ALL TO SELECTED</span></div><div class="field-grid"><button class="button" id="alignHorizontal" disabled>Same height</button><button class="button" id="alignVertical" disabled>Same position ↕</button></div>
+            <div class="sketch-header"><span>MIRROR SELECTED</span></div><div class="field-grid"><button class="button" id="mirrorHorizontal" disabled>Left / right</button><button class="button" id="mirrorVertical" disabled>Top / bottom</button></div>
+            <button class="text-button" id="undoHoleEdit" disabled>Undo last alignment or mirror</button>
+          </div>
+          <p class="helper">Alignment uses relative sketch positions; vertical alignment follows the taper. Mirrors use the dashed bay centerlines.</p>
+          <div class="field-grid"><label class="field"><span>Panel gap <small>mm</small></span><input id="gap" type="number" min="0" max="60" step="any"></label><label class="field"><span>Row gap <small>mm</small></span><input id="rowGap" type="number" min="0" max="60" step="any"></label></div>
+          <div class="field-grid"><label class="field"><span>Thickness <small>mm</small></span><input id="thickness" type="number" min="0.1" max="30" step="any"></label><label class="field"><span>Stack layers <small>1–5</small></span><input id="layers" type="number" min="1" max="5" step="1"></label></div>
+          <label class="field"><span>Corner radius <small>mm · 0 = sharp</small></span><input id="cornerRadius" type="number" min="0" max="40" step="any"></label>
+          <label class="toggle"><input id="stagger" type="checkbox"><span>Stagger alternate rows</span><small>½ panel</small></label>
+        </div>
+        <div class="control-section last"><div class="section-heading"><h3>Frame details</h3><span>03</span></div>
+          <div class="field-grid"><label class="field"><span>Top ring shape</span><select id="topRing"><option value="polygon">Polygon</option><option value="circle">Circle</option></select></label><label class="field"><span>Bottom ring shape</span><select id="bottomRing"><option value="polygon">Polygon</option><option value="circle">Circle</option></select></label></div>
+          <label class="toggle"><input id="extraRing" type="checkbox"><span>Add intermediate ring</span></label>
+          <div class="field-grid"><label class="field"><span>Intermediate ring shape</span><select id="extraRingShape"><option value="polygon">Polygon</option><option value="circle">Circle</option></select></label><label class="field"><span>Position from top <small>% · 1–99</small></span><input id="extraRingPosition" type="number" min="1" max="99" step="1"></label></div>
+          <p class="helper">The intermediate ring follows the basket profile. Check its fit with the panels before fabrication.</p>
+          <p class="helper">Circular rings pass through the frame vertices; panel bays remain flat-sided.</p>
+          <div class="field-grid"><label class="field"><span>Ring width <small>mm</small></span><input id="ringWidth" type="number" min="0.1" max="35" step="any"></label><label class="field"><span>Runner rope thickness <small>mm</small></span><input id="ropeWidth" type="number" min="0.1" max="20" step="any"></label></div>
+          <div class="field-grid"><label class="field"><span>Ring hole diameter <small>mm</small></span><input id="ringHoleDiameter" type="number" min="0.1" max="40" step="any"></label><label class="field"><span>Extra holes per bay <small>0–20</small></span><input id="ringExtraHoles" type="number" min="0" max="20" step="1"></label></div>
+          <p class="helper">All rings have a hole at each runner and evenly spaced extra holes between runners. Ring holes remain when runners are hidden.</p>
+          <p class="helper">Each ring uses the same material thickness as one panel layer.</p>
+          <label class="toggle"><input id="showRunners" type="checkbox"><span>Show rope runners</span></label>
+        </div>
+      </aside>
+      <section class="center">
+        <div class="card viewer">
+          <div class="viewer-header"><div><span class="section-index">02 / LIVE MODEL</span><h2>See your idea take shape <span class="live-pill"><i></i> LIVE</span></h2></div><div class="view-actions"><button class="button" id="topView">Top</button> <button class="button" id="bottomView">Bottom</button> <button class="icon-button" id="resetView" title="Reset view" aria-label="Reset view">↺</button></div></div>
+          <div class="canvas-wrap"><canvas id="model" aria-label="Interactive 3D basket preview"></canvas><div class="canvas-top"><span><i></i> 3D PREVIEW</span><span>OPEN TOP + BOTTOM</span></div><div class="context-badge" id="contextBadge" aria-live="polite" hidden></div><div class="canvas-bottom"><span>↖ &nbsp; DRAG TO ROTATE</span><span>SCROLL TO ZOOM &nbsp; ⊕</span></div></div>
+          <div class="viewer-footer"><div><span class="footer-icon">◫</span><div><small>FRAME</small><strong id="frameSummary"></strong></div></div><div><span class="footer-icon">▦</span><div><small>PANELS</small><strong id="panelSummary"></strong></div></div><div><span class="footer-icon">◉</span><div><small>OPENINGS</small><strong>Top & bottom</strong></div></div><div class="unit-label" id="unitLabel">ALL DIMENSIONS IN MM</div></div>
+        </div>
+        <div class="below-view"><p><strong>A note on your model</strong><br>This is a concept preview, not a fabrication or structural plan. Panel shapes adapt to each row as the basket tapers.</p></div>
+      </section>
+      <aside class="details">
+        <div class="card details-card"><div class="card-heading"><div><span class="section-index">03 / YOUR DESIGN</span><h2>The details</h2></div></div><div class="detail-list"><div><span>Overall height</span><strong id="detailHeight"></strong></div><div><span>Top opening</span><strong id="detailTop"></strong></div><div><span>Bottom opening</span><strong id="detailBottom"></strong></div><div><span>Frame sides</span><strong id="detailSides"></strong></div><div><span>Panel pieces</span><strong id="detailPanels"></strong></div><div><span>Stack thickness</span><strong id="detailThickness"></strong></div></div>
+          <div class="parts-title">WHAT MAKES IT UP</div><div class="part"><span class="part-icon">◎</span><div><strong>Frame rings</strong><small id="ringDescription">One at each opening</small></div><b id="detailRings">02</b></div><div class="part"><span class="part-icon">╱</span><div><strong>Rope runners</strong><small>Between the rings</small></div><b id="detailRunners"></b></div><div class="part"><span class="part-icon">▱</span><div><strong>Panel pieces</strong><small>Across all rows & layers</small></div><b id="partPanels"></b></div>
+        </div>
+        <div class="card export-card"><div class="export-icon">↗</div><h3>Take it further.</h3><p>Export panel outlines, holes and flat rings only. Rope runners appear in the preview but are not included in the cut file. Illustrator can open the SVG directly.</p>
+          <label class="field export-scale"><span>Export scale <small>% of design</small></span><input id="exportScale" type="number" min="10" max="500" step="any" value="100"></label>
+          <p>Export scale resizes everything, including holes. Use 100% to keep the specified hole diameter.</p>
+          <div class="field-grid"><label class="field"><span>Bed / sheet width <small>mm</small></span><input id="bedWidth" type="number" min="20" max="5000" step="any"></label><label class="field"><span>Bed / sheet height <small>mm</small></span><input id="bedHeight" type="number" min="20" max="5000" step="any"></label></div>
+          <label class="field"><span>Part spacing & edge margin <small>mm</small></span><input id="bedSpacing" type="number" min="0" max="100" step="any"></label>
+          <p>Layout uses bounding boxes with 90° rotation; it may not find every possible fit. Use actual machine limits.</p>
+          <button class="button button-dark" id="exportStl">↓ &nbsp; Download STL</button><button class="button button-outline" id="exportSvg">↓ &nbsp; Download SVG</button><button class="button button-outline" id="exportAi">↓ &nbsp; Illustrator SVG</button><button class="button button-outline" id="exportEps">↓ &nbsp; Download EPS</button>
+          <p class="export-warning" id="exportWarning"></p><span>VERIFY SCALE & FIT BEFORE FABRICATION</span>
+          <div class="export-divider"></div><p>Save settings to continue or share your design.</p><button class="button button-outline" id="saveDesign">↓ &nbsp; Download design</button><label class="button button-outline" for="loadDesign">↑ &nbsp; Load design</label><input id="loadDesign" type="file" accept=".json,application/json" hidden><span>JSON DESIGN FILE · NO ACCOUNT NEEDED</span></div>
+        <div class="disclaimer"><span>ⓘ</span><p><strong>Built for exploration</strong><br>Connections, material strength and real-world fit aren't calculated in this version.</p></div>
+      </aside>
+    </div>
+    <footer><span>◈ &nbsp; BASKET STUDIO</span><span>DESIGNED FOR POSSIBILITY &nbsp; / &nbsp; VERSION 01</span></footer>
+  </main>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <script src="node_modules/earcut/dist/earcut.min.js"></script>
+  <script src="app.js?v=4"></script>
+</body>
+</html>
