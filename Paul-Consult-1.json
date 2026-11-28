@@ -1,0 +1,134 @@
+{
+  "format": "basket-studio-v1",
+  "design": {
+    "preset": "cone",
+    "sides": 6,
+    "rows": 3,
+    "height": 640,
+    "top": 320,
+    "middle": 227.94936839305277,
+    "bottom": 175,
+    "shape": "custom",
+    "gap": 10,
+    "rowGap": 14,
+    "thickness": 5,
+    "layers": 1,
+    "cornerRadius": 11,
+    "ringWidth": 25,
+    "ropeWidth": 4.85,
+    "stagger": false,
+    "showRunners": true,
+    "points": [
+      [
+        0.15,
+        0
+      ],
+      [
+        0.85,
+        0
+      ],
+      [
+        1,
+        0.22
+      ],
+      [
+        0.88,
+        0.5
+      ],
+      [
+        1,
+        0.7431169397690717
+      ],
+      [
+        0.85,
+        1
+      ],
+      [
+        0.15,
+        1
+      ],
+      [
+        0,
+        0.78
+      ],
+      [
+        0.12,
+        0.5
+      ],
+      [
+        0,
+        0.22
+      ]
+    ],
+    "holeDiameter": 2.75,
+    "holes": [
+      [
+        0.26311022440592446,
+        0.5007669785443474
+      ],
+      [
+        0.17735046810574,
+        0.22467242970186121
+      ],
+      [
+        0.39059100680881076,
+        0.9425186830408433
+      ],
+      [
+        0.6094089931911892,
+        0.9425186830408433
+      ],
+      [
+        0.6094089931911892,
+        0.0574813169591567
+      ],
+      [
+        0.39059100680881076,
+        0.0574813169591567
+      ],
+      [
+        0.8226495318942599,
+        0.22467242970186121
+      ],
+      [
+        0.8226495318942599,
+        0.7753275702981388
+      ],
+      [
+        0.17735046810574007,
+        0.7753275702981388
+      ],
+      [
+        0.7368897755940755,
+        0.5007669785443474
+      ]
+    ],
+    "topRing": "circle",
+    "bottomRing": "circle",
+    "units": "mm",
+    "bedWidth": 1200,
+    "bedHeight": 1600,
+    "bedSpacing": 5,
+    "lockProportions": false,
+    "ringHoleDiameter": 4,
+    "ringExtraHoles": 4,
+    "extraRing": false,
+    "extraRingShape": "circle",
+    "extraRingPosition": 50,
+    "weavingSupports": true,
+    "supportHoleDiameter": 19.43,
+    "supportClearance": 1,
+    "supportExtras": 0,
+    "disabledRowRings": [],
+    "disabledSupports": [],
+    "autoRowRings": true,
+    "rowRingShape": "circle",
+    "supportSpokeWidth": 27.014515717099997,
+    "supportProngWidth": 2,
+    "supportForkLength": 5.753628929282,
+    "supportHubDiameter": 50,
+    "ringHoleSpacing": 0,
+    "disabledExtraHoleRings": [],
+    "numberedPanels": true
+  }
+}
