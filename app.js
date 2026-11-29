@@ -432,6 +432,17 @@
   $("frontView").addEventListener("click", () => { pitch=0; roll=0; renderModel(); });
   $("topView").addEventListener("click", () => { pitch=Math.PI/2; roll=0; renderModel(); });
   $("bottomView").addEventListener("click", () => { pitch=-Math.PI/2; roll=0; renderModel(); });
+  function setExploded(on) {
+    exploded=on;sceneDirty=true;
+    $("explodedView").setAttribute("aria-pressed",String(on));
+  }
+  $("explodedView").addEventListener("click", () => {
+    const on=!exploded;
+    setExploded(on);
+    if(on) {yaw=.62;pitch=.2;roll=0;zoom=1;panX=0;panY=0;}
+    renderModel();
+  });
+  $("threeQuarterView").addEventListener("click", () => { setExploded(false); yaw=.62; pitch=.35; roll=0; zoom=1; panX=0; panY=0; renderModel(); });
   $("saveDesign").addEventListener("click", () => {
     const blob = new Blob([JSON.stringify({format:"basket-studio-v1", design:state},null,2)], {type:"application/json"});
     const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "basket-design.json"; link.click();
@@ -1426,7 +1437,8 @@ Adobe_cmykcolor /terminate get exec
     return {x:w/2+panX+(x*Math.cos(roll)-y*Math.sin(roll))*scale,
       y:h*.51+panY+(x*Math.sin(roll)+y*Math.cos(roll))*scale, z:p[1]*Math.sin(pitch)+z*Math.cos(pitch)};
   }
-  let scene=null, sceneDirty=true, renderFrame=0;
+  let scene=null, sceneDirty=true, renderFrame=0, exploded=false;
+  const explodeSpread=.6;
   function scheduleRender() {
     if(typeof requestAnimationFrame!=="function") {renderModel();return;}
     if(renderFrame) return;
@@ -1453,12 +1465,20 @@ Adobe_cmykcolor /terminate get exec
   }
   function buildScene() {
     const list=[];
+    let shift=[0,0,0];
+    const moved=p=>[p[0]+shift[0],p[1]+shift[1],p[2]+shift[2]];
     function poly(points,fill,stroke,width=1,holes=[],holesValid=true,clipHoles=false) {
-      list.push({kind:"poly",points,holes,fill,stroke,width,holesValid,clipHoles});
+      list.push({kind:"poly",points:points.map(moved),holes:holes.map(hole=>hole.map(moved)),fill,stroke,width,holesValid,clipHoles});
     }
     function line(points,color,width,scaled=false) {
-      list.push({kind:"line",points,color,width,scaled});
+      list.push({kind:"line",points:points.map(moved),color,width,scaled});
     }
+    // Exploded view moves each part as one rigid piece: levels spread vertically, panels also slide outward.
+    const liftAt=t=>exploded?[0,(.5-t)*state.height*explodeSpread,0]:[0,0,0];
+    const slideOut=(side,t)=>{
+      const lift=liftAt(t), angle=2*Math.PI*(side+.5)/state.sides, out=exploded?Math.max(state.top,state.middle,state.bottom)*.3:0;
+      return [lift[0]+Math.sin(angle)*out,lift[1],lift[2]+Math.cos(angle)*out];
+    };
     const collisions=panelCollisions();
   const rings=ringSpecs().filter(ring=>!collisions.rings.has(ring.t)).map(ring=>{
     const pattern=ringHolePattern(ring);
@@ -1468,6 +1488,7 @@ Adobe_cmykcolor /terminate get exec
   for(let side=0; side<state.sides; side++) {
     for(let row=0; row<state.rows; row++) {
       const panel=flatPanel(row);
+      shift=slideOut(side,(row+.5)/state.rows);
       const stagger=state.stagger && row%2 ? .5 : 0;
       function position(point,offset) {
         const t=panel.t0+point[1]/panel.slantPerT;
@@ -1495,6 +1516,7 @@ Adobe_cmykcolor /terminate get exec
       if(collisions.supports.has(t) || collisions.ringSupports.has(t)) continue;
       const outline=supportOutline(radius(t));
       if(!outline) continue;
+      shift=liftAt(t);
       const centerY=state.height*(.5-t), upper=centerY+state.thickness/2, lower=centerY-state.thickness/2;
       const at=(p,y)=>[p[0],y,-p[1]];
       const hole=y=>Array.from({length:48},(_,i)=>{
@@ -1508,9 +1530,11 @@ Adobe_cmykcolor /terminate get exec
       }
       poly(outline.map(p=>at(p,upper)),"#79aac1","#537f93",1,[hole(upper)]);
     }
-    if(state.showRunners) line([vertex(side,0),vertex(side,.5),vertex(side,1)],"#526e56",state.ropeWidth,true);
+    shift=[0,0,0];
+    if(state.showRunners) line([0,.5,1].map(t=>{const p=vertex(side,t),l=liftAt(t);return [p[0]+l[0],p[1]+l[1],p[2]+l[2]];}),"#526e56",state.ropeWidth,true);
     for(const ring of rings) {
       const {t,shape}=ring;
+      shift=liftAt(t);
       const segments=shape==="circle"?12:1;
       const delta=state.ringWidth/(2*(shape==="circle"?1:Math.cos(Math.PI/state.sides)));
       const ringPoint=(fraction,r,y)=>{
@@ -1558,7 +1582,8 @@ Adobe_cmykcolor /terminate get exec
     if(canvas.width!==pixelWidth || canvas.height!==pixelHeight) {canvas.width=pixelWidth;canvas.height=pixelHeight;}
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.clearRect(0,0,w,h);
-    const scale=Math.min(w/(Math.max(state.top,state.middle,state.bottom)*1.45),h/(state.height+Math.max(state.top,state.middle,state.bottom)*.75))*zoom;
+    const spread=exploded?1+explodeSpread:1, widest=Math.max(state.top,state.middle,state.bottom)*(exploded?1.6:1);
+    const scale=Math.min(w/(widest*1.45),h/(state.height*spread+widest*.75))*zoom;
     const projection=p => project(p,scale,w,h);
     if(depthRenderer===undefined) {
       try { depthRenderer=typeof earcut==="function" ? createDepthRenderer() : null; }

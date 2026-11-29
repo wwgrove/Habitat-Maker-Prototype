@@ -1699,3 +1699,18 @@ test("export menu lists part dimensions in the chosen units and export scale", (
   assert.match(dims(),/Height18 cm/);
   window.close();
 });
+
+test("view buttons switch to a clean 3/4 view and an exploded view", () => {
+  const {window,frame,click}=setup(null,{view:true});
+  click("frontView");
+  const compact=frame();
+  click("explodedView");
+  click("frontView");
+  assert.notDeepEqual(frame(),compact,"exploded view moves the parts apart");
+  const button=window.document.getElementById("explodedView");
+  assert.equal(button.getAttribute("aria-pressed"),"true");
+  const exploded=frame();
+  click("threeQuarterView");
+  assert.equal(button.getAttribute("aria-pressed"),"false","clean 3/4 turns the exploded view off");
+  assert.notDeepEqual(frame(),exploded);
+});
