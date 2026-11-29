@@ -1742,6 +1742,7 @@ Adobe_cmykcolor /terminate get exec
   canvas.addEventListener("contextmenu",event=>event.preventDefault());
   canvas.addEventListener("wheel", event=>{
     event.preventDefault();
+    if(spaceDevice) return;
     const rect=canvas.getBoundingClientRect(), unit=event.deltaMode===1?16:event.deltaMode===2?rect.height:1;
     const exponent=Math.max(-2,Math.min(2,-event.deltaY*unit*.0015));
     zoomAt(zoom*Math.exp(exponent),event.clientX-rect.left,event.clientY-rect.top);
@@ -1759,31 +1760,58 @@ Adobe_cmykcolor /terminate get exec
     event.preventDefault();scheduleRender();
   });
   const spaceButton=$("spaceMouse"), spaceStatus=$("spaceMouseStatus");
-  let spaceDevice=null, spaceFrame=null, spaceLastTime=null;
-  const spaceAxes=[0,0,0,0,0,0];
+  let spaceDevice=null, spaceFrame=null, spaceLastTime=null, spaceLastReportAt=null;
+  const spaceAxes=[0,0,0,0,0,0], spaceFilteredAxes=[0,0,0,0,0,0];
   function stopSpaceMotion() {
-    spaceAxes.fill(0);spaceLastTime=null;
+    spaceAxes.fill(0);spaceFilteredAxes.fill(0);spaceLastTime=null;spaceLastReportAt=null;
     if(spaceFrame!==null) cancelAnimationFrame(spaceFrame);
     spaceFrame=null;
   }
   function spaceMotion(time) {
     spaceFrame=null;
     if(!spaceDevice) return;
+    if(spaceLastReportAt!==null && time-spaceLastReportAt>250) spaceAxes.fill(0);
     const dt=spaceLastTime===null?0:Math.min((time-spaceLastTime)/1000,.05);
     spaceLastTime=time;
+    const smoothing=1-Math.exp(-dt/.05);
+    for(let i=0;i<spaceAxes.length;i++) {
+      spaceFilteredAxes[i]+=(spaceAxes[i]-spaceFilteredAxes[i])*smoothing;
+      if(spaceAxes[i]===0 && Math.abs(spaceFilteredAxes[i])<.004) spaceFilteredAxes[i]=0;
+    }
     if(dt>0) {
-      panX+=spaceAxes[0]*140*dt;panY-=spaceAxes[2]*140*dt;
-      yaw+=spaceAxes[5]*1.5*dt;pitch+=spaceAxes[3]*1.5*dt;roll+=spaceAxes[4]*1.5*dt;
-      if(spaceAxes[1]) {
+      // Object mode, as in SolidWorks: the model follows the cap like a handheld object.
+      // Raw device axes: x right, y toward the user, z down; rotations are right-handed about them.
+      const speed=Number($("spaceMouseSpeed").value)||1, axes=spaceFilteredAxes.slice();
+      if($("spaceMouseDominant").checked) {
+        let strongest=0;
+        for(let i=1;i<6;i++) if(Math.abs(axes[i])>Math.abs(axes[strongest])) strongest=i;
+        for(let i=0;i<6;i++) if(i!==strongest) axes[i]=0;
+      }
+      panX+=axes[0]*140*speed*dt;panY+=axes[2]*140*speed*dt;
+      pitch+=axes[3]*1.5*speed*dt;roll-=axes[4]*1.5*speed*dt;yaw-=axes[5]*1.5*speed*dt;
+      if(axes[1]) {
         const rect=canvas.getBoundingClientRect();
-        zoomAt(zoom*Math.exp(-spaceAxes[1]*1.5*dt),rect.width/2,rect.height*.51);
+        zoomAt(zoom*Math.exp(axes[1]*1.5*speed*dt),rect.width/2,rect.height*.51);
       }
       renderModel();
     }
-    if(spaceAxes.some(axis=>axis!==0)) spaceFrame=requestAnimationFrame(spaceMotion);
+    if(spaceAxes.some(axis=>axis!==0) || spaceFilteredAxes.some(axis=>axis!==0)) spaceFrame=requestAnimationFrame(spaceMotion);
     else spaceLastTime=null;
   }
+  function shapeSpaceAxis(raw) {
+    const value=Math.max(-1,Math.min(1,raw/350)), magnitude=Math.abs(value);
+    if(magnitude<.06) return 0;
+    return Math.sign(value)*Math.pow((magnitude-.06)/.94,1.5);
+  }
+  let spaceButtons=0;
   function spaceInput(event) {
+    if(event.reportId===3 && event.data.byteLength>=1) {
+      const buttons=event.data.getUint8(0);
+      // The right button is Fit on 3Dconnexion devices.
+      if(buttons&~spaceButtons&2) {stopSpaceMotion();resetCamera();renderModel();}
+      spaceButtons=buttons;
+      return;
+    }
     if(event.reportId!==1 && event.reportId!==2) return;
     if(event.data.byteLength<6) {
       stopSpaceMotion();
@@ -1792,16 +1820,21 @@ Adobe_cmykcolor /terminate get exec
     }
     function readAxes(offset,target) {
       for(let i=0;i<3;i++) {
-        const value=Math.max(-1,Math.min(1,event.data.getInt16(offset+i*2,true)/350));
-        spaceAxes[target+i]=Math.abs(value)<.04?0:value;
+        spaceAxes[target+i]=shapeSpaceAxis(event.data.getInt16(offset+i*2,true));
       }
     }
     if(event.reportId===1) {
       readAxes(0,0);
       if(event.data.byteLength>=12) readAxes(6,3);
     } else readAxes(0,3);
-    if(spaceFrame===null && spaceAxes.some(axis=>axis!==0)) spaceFrame=requestAnimationFrame(spaceMotion);
+    spaceLastReportAt=performance.now();
+    if(spaceFrame===null && (spaceAxes.some(axis=>axis!==0) || spaceFilteredAxes.some(axis=>axis!==0))) spaceFrame=requestAnimationFrame(spaceMotion);
   }
+  const spaceMouseFilters=[
+    {vendorId:0x256f},
+    {vendorId:0x046d,usagePage:1,usage:8}
+  ];
+  const isSpaceMouseInterface=device=>device.collections?.some(collection=>collection.usagePage===1 && collection.usage===8);
   if(!navigator.hid) {
     spaceButton.disabled=true;
     spaceStatus.textContent="SpaceMouse requires WebHID in a supported browser on HTTPS or localhost.";
@@ -1818,12 +1851,10 @@ Adobe_cmykcolor /terminate get exec
           spaceButton.textContent="Connect SpaceMouse";
           spaceStatus.textContent="SpaceMouse disconnected.";
         } else {
-          const devices=await navigator.hid.requestDevice({filters:[
-            {vendorId:0x256f,usagePage:1,usage:8},
-            {vendorId:0x046d,usagePage:1,usage:8}
-          ]});
+          const devices=await navigator.hid.requestDevice({filters:spaceMouseFilters});
           if(!devices.length) {spaceStatus.textContent="No SpaceMouse selected.";return;}
-          const device=devices[0];
+          const device=devices.find(isSpaceMouseInterface);
+          if(!device) {spaceStatus.textContent="No compatible SpaceMouse interface selected.";return;}
           await device.open();
           spaceDevice=device;
           device.addEventListener("inputreport",spaceInput);

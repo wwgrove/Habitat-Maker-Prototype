@@ -86,6 +86,56 @@ test("assembly overview reports actual circular extra-hole spacing and updates u
   assert.equal(row[3],"2 cm");
   assert.match(doc.getElementById("specScale").textContent,/cm/);
 });
+
+test("SpaceMouse selects its multi-axis interface and stops stale movement", async () => {
+  const frames=new Map();
+  let nextFrame=1, clock=0;
+  const wrongInterface={
+    vendorId:0x256f,productName:"Non-axis interface",collections:[{usagePage:1,usage:2}],
+    opened:false,async open(){this.opened=true;},async close(){this.opened=false;},
+    addEventListener(){},removeEventListener(){}
+  };
+  const listeners=new Map();
+  const device={
+    vendorId:0x256f,productName:"Test SpaceMouse",collections:[{usagePage:1,usage:8}],
+    opened:false,async open(){this.opened=true;},async close(){this.opened=false;},
+    addEventListener(type,listener){listeners.set(type,listener);},
+    removeEventListener(type){listeners.delete(type);}
+  };
+  const hid=new EventTarget();
+  hid.requestDevice=async({filters})=>{
+    assert.ok(filters.some(filter=>filter.vendorId===0x256f));
+    assert.ok(filters.some(filter=>filter.vendorId===0x046d && filter.usage===8));
+    return [wrongInterface,device];
+  };
+  const configure=window=>{
+    Object.defineProperty(window.navigator,"hid",{value:hid,configurable:true});
+    Object.defineProperty(window.performance,"now",{value:()=>clock});
+    window.requestAnimationFrame=callback=>{const id=nextFrame++;frames.set(id,callback);return id;};
+    window.cancelAnimationFrame=id=>frames.delete(id);
+  };
+  const {window}=setup(null,{configure});
+  window.document.getElementById("spaceMouse").click();
+  await new Promise(resolve=>window.setTimeout(resolve,0));
+  assert.equal(device.opened,true);
+  assert.equal(wrongInterface.opened,false);
+
+  const report=new DataView(new Uint8Array([0x2c,1,0,0,0,0]).buffer);
+  listeners.get("inputreport")({reportId:1,data:report});
+  const runFrame=time=>{
+    const [id,callback]=frames.entries().next().value;
+    frames.delete(id);
+    clock=time;
+    callback(time);
+  };
+  runFrame(0);
+  runFrame(16);
+  assert.ok(frames.size>0,"active movement should keep requesting frames");
+  let time=300;
+  while(frames.size && time<1000) {runFrame(time);time+=16;}
+  assert.equal(frames.size,0,"stale HID input should ease to rest and stop movement");
+});
+
 async function mesh(blob) {
   const view = new DataView(await blob.arrayBuffer());
   const count = view.getUint32(80, true);
@@ -1238,6 +1288,7 @@ test("SpaceMouse connects on request and applies motion until released or discon
     advance=time=>{const pending=[...callbacks.values()];callbacks.clear();for(const callback of pending) callback(time);return callbacks.size;};
     device=new window.EventTarget();
     device.productName="Test SpaceMouse";
+    device.collections=[{usagePage:1,usage:8}];
     device.open=async()=>{};
     device.close=async()=>{closed++;};
     hid=new window.EventTarget();
@@ -1258,12 +1309,49 @@ test("SpaceMouse connects on request and applies motion until released or discon
     device.dispatchEvent(event);
   }
   report(1,[350,0,0]);advance(0);advance(16);
-  assert.ok(frame()[0][0]>initial[0][0],"translation pans the view");
+  const firstMotion=frame();
+  advance(32);
   const panned=frame();
-  report(2,[350,0,350]);advance(32);
+  assert.ok(firstMotion[0][0]>initial[0][0],"translation pans the view");
+  assert.ok(panned[0][0]-firstMotion[0][0]>firstMotion[0][0]-initial[0][0],"motion eases in instead of jumping to full speed");
+  report(2,[350,0,350]);advance(48);
   assert.notDeepEqual(frame(),panned,"rotation updates the view");
   report(1,[0,0,0]);report(2,[0,0,0]);
-  assert.equal(advance(48),0,"released axes stop the animation");
+  let time=64,pending=advance(time);
+  while(pending && time<1000) {time+=16;pending=advance(time);}
+  assert.equal(pending,0,"released axes ease to rest and stop the animation");
+  const beforeWheel=frame();
+  window.document.getElementById("model").dispatchEvent(new window.WheelEvent("wheel",{deltaY:-300,bubbles:true,cancelable:true}));
+  assert.deepEqual(frame(),beforeWheel,"mouse wheel does not zoom while a SpaceMouse is connected");
+  report(1,[18,0,0]);
+  assert.equal(advance(time+16),0,"small resting-axis values do not move the preview");
+  Object.defineProperty(window.performance,"now",{value:()=>time,configurable:true});
+  const settle=()=>{let t=time+16,p=advance(t);while(p&&t<time+2000){t+=16;p=advance(t);}time=t+16;};
+  const frameSpan=()=>{const f=frame();return Math.max(...f.map(p=>p[0]))-Math.min(...f.map(p=>p[0]));};
+  const baseline=frameSpan();
+  report(1,[0,-350,0]);for(let i=0;i<12;i++) advance(time+=16);report(1,[0,0,0]);settle();
+  assert.ok(frameSpan()<baseline,"pushing the cap forward moves the model away (zoom out)");
+  click("resetView");
+  const reference=frameSpan();
+  report(1,[0,350,0]);for(let i=0;i<12;i++) advance(time+=16);report(1,[0,0,0]);settle();
+  assert.ok(frameSpan()>reference,"pulling the cap back brings the model closer (zoom in)");
+  click("resetView");
+  const centered=frame();
+  report(1,[0,0,350]);for(let i=0;i<6;i++) advance(time+=16);report(1,[0,0,0]);settle();
+  assert.ok(frame()[0][1]>centered[0][1],"pushing the cap down moves the model down");
+  click("resetView");
+  window.document.getElementById("spaceMouseDominant").checked=true;
+  const before=frame();
+  report(1,[350,0,60,0,0,0]);for(let i=0;i<6;i++) advance(time+=16);report(1,[0,0,0]);settle();
+  const after=frame();
+  assert.ok(after[0][0]>before[0][0] && Math.abs(after[0][1]-before[0][1])<1e-6,"dominant mode keeps only the strongest axis");
+  window.document.getElementById("spaceMouseDominant").checked=false;
+  report(1,[0,0,0]);
+  const buttonEvent=new window.Event("inputreport");
+  Object.defineProperties(buttonEvent,{reportId:{value:3},data:{value:new DataView(new Uint8Array([2]).buffer)}});
+  report(1,[350,0,0]);advance(time+=16);settle();
+  device.dispatchEvent(buttonEvent);
+  assert.deepEqual(frame(),initial,"the right button fits the view");
   click("spaceMouse");
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(closed,1);
