@@ -1536,7 +1536,9 @@ Adobe_cmykcolor /terminate get exec
         const oal=ringPoint(a,outer,lower), obl=ringPoint(b,outer,lower);
         const ial=ringPoint(a,inner,lower), ibl=ringPoint(b,inner,lower);
         // Only holes that reach this segment matter; the rest would just add clipped draw work.
-        const mid=[(oa[0]+ob[0])/2,(oa[2]+ob[2])/2], reach=Math.hypot(oa[0]-ob[0],oa[2]-ob[2])/2+state.ringHoleDiameter/2+1e-6;
+        // Measure from the ring centerline, where holes sit, and allow for half the ring width.
+        const mid=[(oa[0]+ob[0]+ia[0]+ib[0])/4,(oa[2]+ob[2]+ia[2]+ib[2])/4];
+        const reach=Math.hypot(oa[0]-ob[0],oa[2]-ob[2])/2+delta+state.ringHoleDiameter/2+1e-6;
         const near=holes=>holes.filter(hole=>Math.hypot(hole.center[0]-mid[0],hole.center[1]-mid[1])<=reach);
         poly([oal,obl,ibl,ial],"#77977c",null,1,near(lowerHoles),ringHolesFit,true);
         poly([oa,ob,obl,oal],"#52765b",null);
