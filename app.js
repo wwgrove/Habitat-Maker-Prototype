@@ -1714,6 +1714,7 @@ Adobe_cmykcolor /terminate get exec
   $("zoomIn").addEventListener("click",()=>zoomFromCenter(1.3));
   $("zoomOut").addEventListener("click",()=>zoomFromCenter(1/1.3));
   const pointers=new Map();
+  for(const el of [canvas,$("sketch")]){el.addEventListener("contextmenu",e=>{if(e.pointerType==="touch"||e.sourceCapabilities?.firesTouchEvents)e.preventDefault();});el.addEventListener("selectstart",e=>e.preventDefault());}
   canvas.addEventListener("pointerdown", event => {
     if(event.pointerType!=="touch" && ![0,1,2].includes(event.button)) return;
     pointers.set(event.pointerId,{x:event.clientX,y:event.clientY,type:event.pointerType,
